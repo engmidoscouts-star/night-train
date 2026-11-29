@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>Starlight Express V6 — Your Photo Memories</title>
+<title>Starlight Express V6 — Eight Photo Memories</title>
 <meta name="theme-color" content="#110822" />
 <style>
   *{box-sizing:border-box}
@@ -255,7 +255,7 @@ for(const endZ of [cabinStart, cabinEnd]){
 
 // carriage segmentation with doors and windows
 const frameTargets = [];
-// Place your own public photos in /photos/01.jpg ... /photos/08.jpg on GitHub.
+// Public photos: /photos/1.jpeg ... /photos/8.jpeg, matching uploaded filenames.
 // Missing photos automatically keep the illustrated placeholder artwork.
 const photoUrls = Array(memories.length).fill(null);
 const photoLoader = new THREE.TextureLoader();
@@ -337,7 +337,7 @@ function makePoster(index){
     ctx.fillText(icons[index]||'✦', w/2, 108);
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2.22, 1.58), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
-  const file = 'photos/' + String(index + 1).padStart(2, '0') + '.jpg';
+  const file = 'photos/' + String(index + 1) + '.jpeg';
   // If the file exists, substitute it for the illustrated picture, with a centered crop.
   // If it doesn't exist, the placeholder stays visible (no error to the visitor).
   photoLoader.load(file, (photo) => {
