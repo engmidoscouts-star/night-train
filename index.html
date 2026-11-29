@@ -414,7 +414,7 @@ registerHoldButtons();
 
 // V5 visual layer: gracefully retain the working V4 scene if the add-on fails.
 let graphics = { update(){} };
-import('./graphics-v5.js').then(({upgradeTrain}) => {
+import('./graphics-v5.js?v=20261129-fix').then(({upgradeTrain}) => {
   graphics = upgradeTrain({
     THREE, scene, renderer, locomotive, cars, interior, moon, smoke, glowSprites,
     magentaFill, metal, trim, glowWindowMat, dark, wood, corridorLength, makeCanvasTexture
