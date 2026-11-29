@@ -384,7 +384,6 @@ function setMode(next){
   for(const k in mobileMove)mobileMove[k]=false;
   for(const k in mobileLook)mobileLook[k]=false;
 }
-setMode('outside');
 
 const player = { x: 0, y: 1.67, z: 0.5, speed: 3.9 };
 let yaw = Math.PI, pitch = 0;
@@ -393,6 +392,8 @@ let pointerDown = false, lastX = 0, lastY = 0, pointerMotion=0;
 const key = {};
 const mobileMove = { forward:false, back:false, left:false, right:false };
 const mobileLook = { left:false, right:false };
+// Initialize after all input state exists; avoids temporal-dead-zone crashes.
+setMode('outside');
 
 function updateCounter(){ ui.counter.textContent = `${found.size} / ${memories.length} memories`; ui.counterSub.textContent = found.size === memories.length ? 'all found — beautiful journey' : 'found so far'; }
 updateCounter();
