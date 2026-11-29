@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>Starlight Express V6 — Eight Photo Memories</title>
+<title>Starlight Express V7 — Mobile Optimized</title>
 <meta name="theme-color" content="#110822" />
 <style>
   *{box-sizing:border-box}
@@ -93,6 +93,8 @@
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+// Battery-friendly defaults on touch screens and narrow mobile displays.
+const MOBILE_PERFORMANCE = matchMedia('(pointer: coarse)').matches || innerWidth <= 760;
 
 const memories = [
   { title: 'First Hello ✨', text: 'Every long journey needs a beginning.\nOurs started with a simple hello that quietly changed everything.' },
@@ -110,9 +112,9 @@ scene.background = new THREE.Color(0x0b0620);
 scene.fog = new THREE.FogExp2(0x0b0620, 0.016);
 
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 800);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: !MOBILE_PERFORMANCE, powerPreference: MOBILE_PERFORMANCE ? 'low-power' : 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer:coarse)').matches ? 1.4 : 2));
+renderer.setPixelRatio(MOBILE_PERFORMANCE ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, 1.7));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.prepend(renderer.domElement);
 
@@ -127,7 +129,7 @@ scene.add(magentaFill);
 
 const starsGeo = new THREE.BufferGeometry();
 const starVerts = [];
-for (let i = 0; i < 2200; i++) {
+for (let i = 0; i < (MOBILE_PERFORMANCE ? 850 : 2200); i++) {
   starVerts.push((Math.random() - 0.5) * 420, Math.random() * 150 + 8, (Math.random() - 0.5) * 420);
 }
 starsGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
@@ -140,7 +142,7 @@ scene.add(moon);
 
 const glowSprites = [];
 const glowMat = new THREE.MeshBasicMaterial({ color: 0xffa7ea, transparent: true, opacity: 0.7 });
-for (let i = 0; i < 90; i++) {
+for (let i = 0; i < (MOBILE_PERFORMANCE ? 24 : 90); i++) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(0.05 + Math.random() * 0.09, 6, 6), glowMat);
   m.position.set((Math.random() - 0.5) * 36, Math.random() * 13, (Math.random() - 0.5) * 120);
   scene.add(m);
@@ -212,7 +214,7 @@ for(let i=0;i<4;i++){
 // Smoke particles
 const smoke = [];
 const smokeMat = new THREE.MeshBasicMaterial({ color: 0xf6d7ff, transparent: true, opacity: 0.22 });
-for(let i=0;i<18;i++){
+for(let i=0;i<(MOBILE_PERFORMANCE ? 7 : 18);i++){
   const puff = new THREE.Mesh(new THREE.SphereGeometry(0.3 + Math.random()*0.26, 8, 8), smokeMat.clone());
   puff.position.set(1.4 + Math.random()*0.3, 4.8 + i*0.18, -1.2 + (Math.random()-0.5)*0.2);
   locomotive.add(puff);
@@ -341,20 +343,36 @@ function makePoster(index){
   // If the file exists, substitute it for the illustrated picture, with a centered crop.
   // If it doesn't exist, the placeholder stays visible (no error to the visitor).
   photoLoader.load(file, (photo) => {
-    photo.colorSpace = THREE.SRGBColorSpace;
     const imageWidth = photo.image?.naturalWidth || photo.image?.width || 1;
     const imageHeight = photo.image?.naturalHeight || photo.image?.height || 1;
     const photoAspect = imageWidth / imageHeight;
+    // Huge phone pictures can consume tens of MB each as GPU textures.
+    // Downscale for 3D frames while preserving the original photo for the popup.
+    let displayedTexture = photo;
+    const maxTextureEdge = MOBILE_PERFORMANCE ? 768 : 2048;
+    if (Math.max(imageWidth,imageHeight)>maxTextureEdge) {
+      const factor=maxTextureEdge/Math.max(imageWidth,imageHeight);
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(imageWidth*factor));
+      canvas.height=Math.max(1,Math.round(imageHeight*factor));
+      const context=canvas.getContext('2d',{alpha:false});
+      if (context) {
+        context.drawImage(photo.image,0,0,canvas.width,canvas.height);
+        displayedTexture=new THREE.CanvasTexture(canvas);
+        photo.dispose();
+      }
+    }
+    displayedTexture.colorSpace=THREE.SRGBColorSpace;
     const frameAspect = 2.22 / 1.58;
     if (photoAspect > frameAspect) {
-      photo.repeat.set(frameAspect / photoAspect, 1);
-      photo.offset.set((1 - photo.repeat.x) / 2, 0);
+      displayedTexture.repeat.set(frameAspect / photoAspect, 1);
+      displayedTexture.offset.set((1 - displayedTexture.repeat.x) / 2, 0);
     } else {
-      photo.repeat.set(1, photoAspect / frameAspect);
-      photo.offset.set(0, (1 - photo.repeat.y) / 2);
+      displayedTexture.repeat.set(1, photoAspect / frameAspect);
+      displayedTexture.offset.set(0, (1 - displayedTexture.repeat.y) / 2);
     }
-    photo.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    m.material.map = photo;
+    displayedTexture.anisotropy = MOBILE_PERFORMANCE ? 1 : Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    m.material.map = displayedTexture;
     m.material.needsUpdate = true;
     photoUrls[index] = file;
     if (document.getElementById('memoryPanel')?.style.display === 'block' && openedMemory === index) {
@@ -480,10 +498,10 @@ registerHoldButtons();
 
 // V5 visual layer: gracefully retain the working V4 scene if the add-on fails.
 let graphics = { update(){} };
-import('./graphics-v5.js?v=20261129-carriage-fix-2').then(({upgradeTrain}) => {
+import('./graphics-v5.js?v=20261129-mobile-v7').then(({upgradeTrain}) => {
   graphics = upgradeTrain({
     THREE, scene, renderer, locomotive, cars, interior, exteriorWorld, moon, smoke, glowSprites,
-    magentaFill, metal, trim, glowWindowMat, dark, wood, corridorLength, makeCanvasTexture
+    magentaFill, metal, trim, glowWindowMat, dark, wood, corridorLength, makeCanvasTexture, MOBILE_PERFORMANCE
   });
 }).catch(error => console.error('Optional V5 graphics failed to load:', error));
 
@@ -528,9 +546,29 @@ function updateActiveFrame(){
   ui.prompt.style.display = best ? 'block' : 'none';
 }
 
-let lastTimeMs=0, lastHudMs=0;
+let lastTimeMs=0, lastHudMs=0, lastDrawMs=0, lastLightCheck=0;
+function limitMobileLights(){
+  if(!MOBILE_PERFORMANCE) return;
+  const lights=[];
+  scene.traverseVisible((object)=>{
+    if(object.isPointLight) {
+      const pos=new THREE.Vector3();
+      object.getWorldPosition(pos);
+      lights.push({object,dist:camera.position.distanceToSquared(pos)});
+    }
+  });
+  // Keep the 3 closest moving point lights. The windows still glow via emissive materials.
+  lights.sort((a,b)=>a.dist-b.dist);
+  const enabled=new Set(lights.slice(0,3).map(x=>x.object));
+  scene.traverse(object=>{
+    if(object.isPointLight) object.visible=enabled.has(object);
+  });
+}
 function animate(timeMs){
   requestAnimationFrame(animate);
+  // Cap mobile rendering around 30 fps instead of rendering every screen refresh.
+  if(MOBILE_PERFORMANCE && lastDrawMs && timeMs-lastDrawMs<32) return;
+  lastDrawMs=timeMs;
   const t = timeMs * 0.001;
   const dt = lastTimeMs ? Math.min((timeMs-lastTimeMs)/1000,0.06) : 0.016;
   lastTimeMs=timeMs;
@@ -586,6 +624,12 @@ function animate(timeMs){
     console.error('V5 visual effects disabled after error:',error);
     graphics = { update(){} };
   }
+  if(MOBILE_PERFORMANCE && timeMs-lastLightCheck>1200){
+    // Re-enable lights before searching so a hidden light can become active again.
+    scene.traverse(object=>{if(object.isPointLight)object.visible=true;});
+    limitMobileLights();
+    lastLightCheck=timeMs;
+  }
   renderer.render(scene, camera);
 }
 animate(0);
@@ -594,6 +638,7 @@ addEventListener('resize', ()=>{
   camera.aspect = innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(MOBILE_PERFORMANCE ? Math.min(devicePixelRatio,1) : Math.min(devicePixelRatio,1.7));
 });
 </script>
 </body>
