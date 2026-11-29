@@ -1,22 +1,16 @@
-# Photo memories / الصور
+# الصور داخل Night Train
 
-This is the folder used by the Night Train to display personal photos.
+الموقع يستخدم 8 صور من هذا المجلد. تم رفعها بالفعل بالأسماء التالية:
 
-Upload up to **8 JPG** images here. Use these **exact case-sensitive filenames**:
+| العربية | الصور |
+| --- | --- |
+| 1 | `1.jpeg`، `2.jpeg` |
+| 2 | `3.jpeg`، `4.jpeg` |
+| 3 | `5.jpeg`، `6.jpeg` |
+| 4 | `7.jpeg`، `8.jpeg` |
 
-| Train carriage | First frame | Second frame |
-| --- | --- | --- |
-| 1 | `01.jpg` | `02.jpg` |
-| 2 | `03.jpg` | `04.jpg` |
-| 3 | `05.jpg` | `06.jpg` |
-| 4 | `07.jpg` | `08.jpg` |
+أي صورة تُرفع بنفس الاسم تستبدل القديمة بعد نشر التحديث تلقائيًا.
 
-**How to upload:** open this `photos` directory on GitHub, click **Add file → Upload files**, select your renamed JPG files, and click **Commit changes**. The gallery will show the images automatically after GitHub Pages deploys.
+The train automatically loads `photos/1.jpeg` through `photos/8.jpeg` into the 8 3D memory frames. If a photo is missing, the illustrated placeholder remains.
 
-Tips:
-- Export images as **.jpg**, not HEIC; use lowercase `.jpg`.
-- Optimize to around **1200–1600 px** on the long side and preferably under **1 MB** per image for mobile performance.
-- Keep the faces near the center: the 3D frame crops images to landscape ratio, but clicking an image displays it with original aspect ratio.
-- You can upload fewer than 8 photos: missing images keep the built-in illustration.
-
-**Privacy:** This is a public GitHub repository and a publicly accessible GitHub Pages site. Anyone with the links can access photos, including their direct URLs. Do not upload sensitive/private photos unless you accept public access.
+**تنبيه خصوصية:** هذا المستودع وصفحة GitHub Pages عامة. الصور قابلة للمشاهدة على GitHub أو عبر روابطها المباشرة. لا ترفع صورًا حساسة لا تريد نشرها.
