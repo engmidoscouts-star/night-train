@@ -38,6 +38,8 @@
   #controlsMobile button:active,#lookMobile button:active{background:rgba(214,129,232,.94)}
   .small{font-size:13px}
   @media (max-width: 820px){
+    .card{backdrop-filter:none;box-shadow:none}
+    #intro .box{backdrop-filter:none}
     #controlsMobile,#lookMobile{display:grid}
     #modeActions{top:auto;left:16px;bottom:210px}
     #status,#counter{padding:12px 14px;min-width:150px}
@@ -573,9 +575,9 @@ function animate(timeMs){
   const dt = lastTimeMs ? Math.min((timeMs-lastTimeMs)/1000,0.06) : 0.016;
   lastTimeMs=timeMs;
 
+  if(mode==='outside'){
   trainGroup.position.y = Math.sin(t*2.1) * 0.05;
   trainGroup.rotation.z = Math.sin(t*1.45) * 0.004;
-  locomotive.children.forEach(()=>{});
   smoke.forEach((puff, i) => {
     const m = puff.mesh;
     const p = (t*0.45 + puff.offset) % 1;
@@ -591,6 +593,7 @@ function animate(timeMs){
     g.position.x += Math.sin(t + i) * 0.001;
     if(g.position.y > 18) g.position.y = 0;
   }
+  } // No outside animation work while the visitor explores the carriage.
 
   if(mode === 'outside'){
     camera.position.set(Math.sin(camOutsideTheta)*31, 11 + Math.sin(t*1.1)*0.2, Math.cos(camOutsideTheta)*31 - 5);
