@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>Starlight Express V6 — Explore the Enchanted Train</title>
+<title>Starlight Express V6 — Your Photo Memories</title>
 <meta name="theme-color" content="#110822" />
 <style>
   *{box-sizing:border-box}
@@ -76,6 +76,7 @@
   <div id="memoryPanel" class="card">
     <button id="memoryClose" aria-label="Close">×</button>
     <h2 id="memoryTitle">Memory title</h2>
+    <img id="memoryPhoto" alt="Memory photograph" style="display:none;width:100%;max-height:300px;object-fit:contain;background:#120a20;border-radius:12px;margin:6px 0 12px" />
     <p id="memoryText"></p>
   </div>
 
@@ -254,6 +255,10 @@ for(const endZ of [cabinStart, cabinEnd]){
 
 // carriage segmentation with doors and windows
 const frameTargets = [];
+// Place your own public photos in /photos/01.jpg ... /photos/08.jpg on GitHub.
+// Missing photos automatically keep the illustrated placeholder artwork.
+const photoUrls = Array(memories.length).fill(null);
+const photoLoader = new THREE.TextureLoader();
 const found = new Set();
 let activeFrame = null;
 for(let i=0;i<4;i++){
@@ -331,7 +336,33 @@ function makePoster(index){
     const icons=['✦','☾','❤','☆','✧','❀','∞','🚆'];
     ctx.fillText(icons[index]||'✦', w/2, 108);
   });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.22, 1.58), new THREE.MeshBasicMaterial({ map: tex }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.22, 1.58), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  const file = 'photos/' + String(index + 1).padStart(2, '0') + '.jpg';
+  // If the file exists, substitute it for the illustrated picture, with a centered crop.
+  // If it doesn't exist, the placeholder stays visible (no error to the visitor).
+  photoLoader.load(file, (photo) => {
+    photo.colorSpace = THREE.SRGBColorSpace;
+    const imageWidth = photo.image?.naturalWidth || photo.image?.width || 1;
+    const imageHeight = photo.image?.naturalHeight || photo.image?.height || 1;
+    const photoAspect = imageWidth / imageHeight;
+    const frameAspect = 2.22 / 1.58;
+    if (photoAspect > frameAspect) {
+      photo.repeat.set(frameAspect / photoAspect, 1);
+      photo.offset.set((1 - photo.repeat.x) / 2, 0);
+    } else {
+      photo.repeat.set(1, photoAspect / frameAspect);
+      photo.offset.set(0, (1 - photo.repeat.y) / 2);
+    }
+    photo.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    m.material.map = photo;
+    m.material.needsUpdate = true;
+    photoUrls[index] = file;
+    if (document.getElementById('memoryPanel')?.style.display === 'block' && openedMemory === index) {
+      const img = document.getElementById('memoryPhoto');
+      img.src = file;
+      img.style.display = 'block';
+    }
+  }, undefined, () => { /* no photo yet: keep placeholder */ });
   return m;
 }
 function makeLabel(text, w=256, h=64, bg='#281445', fg='#ffe3f7'){
@@ -466,10 +497,16 @@ function pickInteractive(clientX, clientY){
   return o;
 }
 
+let openedMemory = -1;
 function openMemory(index){
+  openedMemory = index;
   found.add(index); updateCounter();
   ui.memoryTitle.textContent = memories[index].title;
   ui.memoryText.textContent = memories[index].text;
+  const photo = document.getElementById('memoryPhoto');
+  photo.style.display = photoUrls[index] ? 'block' : 'none';
+  if (photoUrls[index]) photo.src = photoUrls[index];
+  else photo.removeAttribute('src');
   ui.memoryPanel.style.display = 'block';
 }
 
