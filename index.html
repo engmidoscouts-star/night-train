@@ -28,11 +28,14 @@
   #memoryPanel h2{margin:4px 40px 10px 0;font-size:28px;font-family:Georgia,serif;color:#ffd3f5}
   #memoryPanel p{margin:0;line-height:1.7;color:#f6edff;white-space:pre-line}
   #memoryClose{position:absolute;right:14px;top:12px;width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:24px;cursor:pointer}
-  #controlsMobile{position:absolute;right:14px;bottom:80px;display:none;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:8px;pointer-events:auto}
-  #controlsMobile button{border:none;border-radius:18px;background:rgba(74,36,112,.86);color:white;font-size:20px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
-  #lookMobile{position:absolute;left:14px;bottom:80px;display:none;grid-template-columns:repeat(2,58px);gap:8px;pointer-events:auto}
-  #lookMobile button{border:none;border-radius:18px;background:rgba(74,36,112,.86);color:white;font-size:22px}
+  #controlsMobile{position:absolute;right:14px;bottom:80px;display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:8px;pointer-events:auto}
+  #controlsMobile button{border:none;border-radius:18px;background:rgba(74,36,112,.86);color:white;font-size:20px;box-shadow:0 8px 20px rgba(0,0,0,.25);touch-action:none;user-select:none;cursor:pointer}
+  #lookMobile{position:absolute;left:14px;bottom:80px;display:grid;grid-template-columns:repeat(2,58px);gap:8px;pointer-events:auto}
+  #lookMobile button{border:none;border-radius:18px;background:rgba(74,36,112,.86);color:white;font-size:22px;touch-action:none;user-select:none;cursor:pointer}
   #modeActions{position:absolute;top:130px;left:16px;display:flex;gap:10px;pointer-events:auto;flex-wrap:wrap}#enterBtn{font-size:17px;padding:17px 26px;box-shadow:0 10px 38px #eb87e968;animation:boardPulse 2.8s ease-in-out infinite}@keyframes boardPulse{50%{box-shadow:0 10px 50px #eb87e9aa;transform:translateY(-2px)}}
+  /* Visible movement controls on both desktop and mobile, but only when inside. */
+  body:not(.inside-mode) #controlsMobile,body:not(.inside-mode) #lookMobile{display:none}
+  #controlsMobile button:active,#lookMobile button:active{background:rgba(214,129,232,.94)}
   .small{font-size:13px}
   @media (max-width: 820px){
     #controlsMobile,#lookMobile{display:grid}
@@ -67,7 +70,7 @@
   </div>
 
   <div id="centerPrompt" class="card">Press <strong>E</strong> or tap the picture to discover this memory</div>
-  <div id="hint" class="card">Outside: drag to look around • Inside: WASD / arrows to walk • tap pictures to open memories</div>
+  <div id="hint" class="card">Outside: drag to look around • Inside: WASD / arrows to walk, or use the on-screen arrows • tap pictures to open memories</div>
 
   <div id="memoryPanel" class="card">
     <button id="memoryClose" aria-label="Close">×</button>
@@ -144,6 +147,9 @@ for (let i = 0; i < 90; i++) {
 
 const trainGroup = new THREE.Group();
 scene.add(trainGroup);
+// Keep rails and platform separate: never show the track through the carriage walls.
+const exteriorWorld = new THREE.Group();
+scene.add(exteriorWorld);
 
 const metal = new THREE.MeshStandardMaterial({ color: 0x5c3687, metalness: 0.45, roughness: 0.38 });
 const trim = new THREE.MeshStandardMaterial({ color: 0x9866c8, metalness: 0.3, roughness: 0.42 });
@@ -160,9 +166,9 @@ function box(w, h, d, material, x=0, y=0, z=0, parent=scene){
 }
 
 // Tracks
-box(0.18, 0.18, 210, railMat, -1.75, -0.55, -10);
-box(0.18, 0.18, 210, railMat, 1.75, -0.55, -10);
-for(let z=-110; z<95; z+=2.4){ box(4.6, 0.14, 0.32, wood, 0, -0.65, z); }
+box(0.18, 0.18, 210, railMat, -1.75, -0.55, -10, exteriorWorld);
+box(0.18, 0.18, 210, railMat, 1.75, -0.55, -10, exteriorWorld);
+for(let z=-110; z<95; z+=2.4){ box(4.6, 0.14, 0.32, wood, 0, -0.65, z, exteriorWorld); }
 
 // Exterior train with locomotive + 4 carriages
 const cars = [];
@@ -227,6 +233,23 @@ box(4.6, 0.15, corridorLength, interiorTrim, 0, -0.1, -corridorLength/2 + 5.3, i
 box(4.6, 0.18, corridorLength, interiorTrim, 0, 3.8, -corridorLength/2 + 5.3, interior);
 box(0.18, 3.8, corridorLength, interiorMat, -2.3, 1.9, -corridorLength/2 + 5.3, interior);
 box(0.18, 3.8, corridorLength, interiorMat,  2.3, 1.9, -corridorLength/2 + 5.3, interior);
+
+// Real end bulkheads: the passenger cabin is sealed at both ends.
+// Previously the far wall was missing, letting the exterior railway appear inside.
+const cabinStart = 5.3;
+const cabinEnd = 5.3 - corridorLength;
+for(const endZ of [cabinStart, cabinEnd]){
+  const towardCabin = endZ === cabinStart ? -1 : 1;
+  box(4.5, 3.8, 0.18, interiorMat, 0, 1.9, endZ, interior);
+  box(1.62, 2.63, 0.10, interiorTrim, 0, 1.34, endZ + towardCabin*0.13, interior);
+  box(1.44, 2.46, 0.11, new THREE.MeshStandardMaterial({color:0x49294f,roughness:.5}), 0, 1.32, endZ + towardCabin*0.19, interior);
+  box(0.84, 0.72, 0.13, glowWindowMat, 0, 1.94, endZ + towardCabin*0.26, interior);
+  box(0.11, 0.18, 0.14, interiorTrim, .49, 1.32, endZ + towardCabin*0.29, interior);
+  const endSign = makeLabel(endZ===cabinStart?'Private · Engine':'End of the Journey',340,86,'#311737','#ffe1b5');
+  endSign.position.set(0,3.27,endZ + towardCabin*.18);
+  if(towardCabin === -1) endSign.rotation.y=Math.PI;
+  interior.add(endSign);
+}
 
 // carriage segmentation with doors and windows
 const frameTargets = [];
@@ -347,14 +370,19 @@ function setMode(next){
   mode = next;
   const inside = mode === 'inside';
   trainGroup.visible = !inside;
+  exteriorWorld.visible = !inside;
   interior.visible = inside;
+  document.body.classList.toggle('inside-mode',inside);
   ui.enterBtn.style.display = inside ? 'none' : 'inline-flex';
   ui.backOutsideBtn.style.display = inside ? 'inline-flex' : 'none';
   ui.status.textContent = inside ? 'Inside the train' : 'Outside the train';
   ui.statusSub.textContent = inside ? 'Walk through all 4 carriages and find the memories' : 'Look around the magical train, then board it';
-  ui.hint.textContent = inside ? 'Walk through the corridor • click a framed picture or press E near it • mobile: use the on-screen buttons' : 'Drag to orbit around the train • press Enter the train when you are ready';
+  ui.hint.textContent = inside ? 'Move: WASD, arrow keys, or the on-screen arrows • Drag to look • Click pictures to discover memories' : 'Drag to orbit around the train • select Enter the train to board';
   ui.prompt.style.display='none';
-  if(inside){ camOutsideTheta = 0.55; player.z = 0.5; yaw = Math.PI; pitch = 0; }
+  if(inside){ camOutsideTheta = 0.55; player.x=0; player.z=2.0; yaw = Math.PI; pitch = 0; }
+  for(const k in key)delete key[k];
+  for(const k in mobileMove)mobileMove[k]=false;
+  for(const k in mobileLook)mobileLook[k]=false;
 }
 setMode('outside');
 
@@ -370,11 +398,14 @@ function updateCounter(){ ui.counter.textContent = `${found.size} / ${memories.l
 updateCounter();
 
 addEventListener('keydown', e => {
+  // Avoid arrow keys scrolling the page or changing focused button state.
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
   key[e.key.toLowerCase()] = true;
   if (e.key.toLowerCase() === 'e' && mode==='inside' && activeFrame) openMemory(activeFrame.userData.memoryIndex);
   if (e.key === 'Escape') ui.memoryPanel.style.display='none';
 });
 addEventListener('keyup', e => key[e.key.toLowerCase()] = false);
+addEventListener('blur',()=>{for(const k in key)delete key[k];for(const k in mobileMove)mobileMove[k]=false;for(const k in mobileLook)mobileLook[k]=false;});
 
 renderer.domElement.addEventListener('pointerdown', e => {
   pointerDown = true; pointerMotion=0; lastX = e.clientX; lastY = e.clientY; renderer.domElement.setPointerCapture(e.pointerId);
@@ -396,18 +427,18 @@ function registerHoldButtons(){
     const dir = btn.dataset.move;
     if(!dir) return;
     const on = v => mobileMove[dir] = v;
-    btn.addEventListener('pointerdown', ()=>on(true));
+    btn.addEventListener('pointerdown', e=>{ e.preventDefault(); on(true); btn.setPointerCapture?.(e.pointerId); });
     btn.addEventListener('pointerup', ()=>on(false));
-    btn.addEventListener('pointerleave', ()=>on(false));
     btn.addEventListener('pointercancel', ()=>on(false));
+    btn.addEventListener('lostpointercapture', ()=>on(false));
   });
   document.querySelectorAll('[data-look]').forEach(btn => {
     const dir = btn.dataset.look;
     const on = v => mobileLook[dir] = v;
-    btn.addEventListener('pointerdown', ()=>on(true));
+    btn.addEventListener('pointerdown', e=>{ e.preventDefault(); on(true); btn.setPointerCapture?.(e.pointerId); });
     btn.addEventListener('pointerup', ()=>on(false));
-    btn.addEventListener('pointerleave', ()=>on(false));
     btn.addEventListener('pointercancel', ()=>on(false));
+    btn.addEventListener('lostpointercapture', ()=>on(false));
   });
 }
 registerHoldButtons();
@@ -416,7 +447,7 @@ registerHoldButtons();
 let graphics = { update(){} };
 import('./graphics-v5.js?v=20261129-fix').then(({upgradeTrain}) => {
   graphics = upgradeTrain({
-    THREE, scene, renderer, locomotive, cars, interior, moon, smoke, glowSprites,
+    THREE, scene, renderer, locomotive, cars, interior, exteriorWorld, moon, smoke, glowSprites,
     magentaFill, metal, trim, glowWindowMat, dark, wood, corridorLength, makeCanvasTexture
   });
 }).catch(error => console.error('Optional V5 graphics failed to load:', error));
@@ -456,9 +487,12 @@ function updateActiveFrame(){
   ui.prompt.style.display = best ? 'block' : 'none';
 }
 
+let lastTimeMs=0, lastHudMs=0;
 function animate(timeMs){
   requestAnimationFrame(animate);
   const t = timeMs * 0.001;
+  const dt = lastTimeMs ? Math.min((timeMs-lastTimeMs)/1000,0.06) : 0.016;
+  lastTimeMs=timeMs;
 
   trainGroup.position.y = Math.sin(t*2.1) * 0.05;
   trainGroup.rotation.z = Math.sin(t*1.45) * 0.004;
@@ -483,16 +517,22 @@ function animate(timeMs){
     camera.position.set(Math.sin(camOutsideTheta)*31, 11 + Math.sin(t*1.1)*0.2, Math.cos(camOutsideTheta)*31 - 5);
     camera.lookAt(0, 2.2, -5);
   } else {
-    if(mobileLook.left) yaw += 0.035;
-    if(mobileLook.right) yaw -= 0.035;
+    if(mobileLook.left) yaw += dt*1.65;
+    if(mobileLook.right) yaw -= dt*1.65;
     const forward = (key['w']||key['arrowup']||mobileMove.forward?1:0) + (key['s']||key['arrowdown']||mobileMove.back?-1:0);
     const strafe = (key['a']||key['arrowleft']||mobileMove.left?1:0) + (key['d']||key['arrowright']||mobileMove.right?-1:0);
-    const speed = player.speed * 0.016;
+    const speed = player.speed * dt;
     const dirX = Math.sin(yaw), dirZ = Math.cos(yaw);
     player.x += (dirX*forward + dirZ*strafe) * speed;
     player.z += (dirZ*forward - dirX*strafe) * speed;
     player.x = Math.max(-0.75, Math.min(0.75, player.x));
-    player.z = Math.max(-31.2, Math.min(2.6, player.z));
+    // The full fourth carriage reaches z ≈ -37; allow access to its last memory.
+    player.z = Math.max(cabinEnd+1.25, Math.min(cabinStart-1, player.z));
+    if(timeMs-lastHudMs>250) {
+      const currentCarriage=Math.min(4,Math.max(1,Math.floor((5.3-player.z)/10.6)+1));
+      ui.statusSub.textContent='Carriage '+currentCarriage+' / 4 · '+Math.max(0,(2-player.z)).toFixed(1)+' m walked';
+      lastHudMs=timeMs;
+    }
     camera.position.set(player.x, player.y + Math.sin(t*9)*0.018*(Math.abs(forward)+Math.abs(strafe)), player.z);
     const look = new THREE.Vector3(player.x + Math.sin(yaw), player.y + pitch, player.z + Math.cos(yaw));
     camera.lookAt(look);
