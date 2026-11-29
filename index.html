@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>Starlight Express V5 — The Enchanted Night Train</title>
+<title>Starlight Express V6 — Explore the Enchanted Train</title>
 <meta name="theme-color" content="#110822" />
 <style>
   *{box-sizing:border-box}
@@ -67,6 +67,7 @@
   <div id="modeActions">
     <button id="enterBtn" class="primary" style="display:none">Enter the train</button>
     <button id="backOutsideBtn" class="secondary" style="display:none">Back outside</button>
+    <button id="nextCarBtn" class="secondary" style="display:none">Next carriage →</button>
   </div>
 
   <div id="centerPrompt" class="card">Press <strong>E</strong> or tap the picture to discover this memory</div>
@@ -354,7 +355,7 @@ function wrapText(ctx,text,x,y,maxWidth,lineHeight){
 let mode = 'outside';
 const ui = {
   intro: document.getElementById('intro'), startBtn: document.getElementById('startBtn'),
-  enterBtn: document.getElementById('enterBtn'), backOutsideBtn: document.getElementById('backOutsideBtn'),
+  enterBtn: document.getElementById('enterBtn'), backOutsideBtn: document.getElementById('backOutsideBtn'), nextCarBtn: document.getElementById('nextCarBtn'),
   status: document.querySelector('#status strong'), statusSub: document.querySelector('#status span'),
   counter: document.querySelector('#counter strong'), counterSub: document.querySelector('#counter span'),
   hint: document.getElementById('hint'), prompt: document.getElementById('centerPrompt'),
@@ -364,6 +365,7 @@ const ui = {
 ui.startBtn.onclick = () => ui.intro.remove();
 ui.enterBtn.onclick = () => setMode('inside');
 ui.backOutsideBtn.onclick = () => setMode('outside');
+ui.nextCarBtn.onclick = () => { const n=Math.min(3,Math.max(0,Math.floor((5.3-player.z)/10.6)+1));player.z=0.6-n*10.6;player.x=0; yaw=Math.PI; };
 ui.memoryClose.onclick = () => { ui.memoryPanel.style.display='none'; activeFrame=null; };
 
 function setMode(next){
@@ -375,6 +377,7 @@ function setMode(next){
   document.body.classList.toggle('inside-mode',inside);
   ui.enterBtn.style.display = inside ? 'none' : 'inline-flex';
   ui.backOutsideBtn.style.display = inside ? 'inline-flex' : 'none';
+  ui.nextCarBtn.style.display = inside ? 'inline-flex' : 'none';
   ui.status.textContent = inside ? 'Inside the train' : 'Outside the train';
   ui.statusSub.textContent = inside ? 'Walk through all 4 carriages and find the memories' : 'Look around the magical train, then board it';
   ui.hint.textContent = inside ? 'Move: WASD, arrow keys, or the on-screen arrows • Drag to look • Click pictures to discover memories' : 'Drag to orbit around the train • select Enter the train to board';
@@ -446,7 +449,7 @@ registerHoldButtons();
 
 // V5 visual layer: gracefully retain the working V4 scene if the add-on fails.
 let graphics = { update(){} };
-import('./graphics-v5.js?v=20261129-fix').then(({upgradeTrain}) => {
+import('./graphics-v5.js?v=20261129-carriage-fix-2').then(({upgradeTrain}) => {
   graphics = upgradeTrain({
     THREE, scene, renderer, locomotive, cars, interior, exteriorWorld, moon, smoke, glowSprites,
     magentaFill, metal, trim, glowWindowMat, dark, wood, corridorLength, makeCanvasTexture
