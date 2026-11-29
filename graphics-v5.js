@@ -5,7 +5,7 @@
 export function upgradeTrain(ctx) {
   const {
     THREE: T, scene, renderer, locomotive, cars, interior, moon,
-    smoke, glowSprites, metal, trim, glowWindowMat, dark, wood,
+    smoke, glowSprites, magentaFill, metal, trim, glowWindowMat, dark, wood,
     corridorLength, makeCanvasTexture
   } = ctx;
   renderer.toneMapping = T.ACESFilmicToneMapping;
