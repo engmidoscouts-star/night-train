@@ -6,7 +6,7 @@ export function upgradeTrain(ctx) {
   const {
     THREE: T, scene, renderer, locomotive, cars, interior, exteriorWorld, moon,
     smoke, glowSprites, magentaFill, metal, trim, glowWindowMat, dark, wood,
-    corridorLength, makeCanvasTexture
+    corridorLength, makeCanvasTexture, MOBILE_PERFORMANCE
   } = ctx;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.48;
@@ -81,7 +81,7 @@ export function upgradeTrain(ctx) {
   const ground=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshStandardMaterial({color:0x120b24,roughness:1}));
   ground.rotation.x=-Math.PI/2;ground.position.y=-.84;exteriorWorld.add(ground);
   const hillMat=[0x201330,0x2b1740,0x3c204f].map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.9}));
-  for(let n=0;n<28;n++){
+  for(let n=0;n<(MOBILE_PERFORMANCE ? 14 : 28);n++){
     const side=n%2?-1:1;
     const h=5+(n*13%11);
     const width=8+(n*17%13);
@@ -90,7 +90,7 @@ export function upgradeTrain(ctx) {
     mesh.rotation.y=n*.87;
     exteriorWorld.add(mesh);
   }
-  for(let i=0;i<125;i++){
+  for(let i=0;i<(MOBILE_PERFORMANCE ? 28 : 125);i++){
     const p=new T.Mesh(new T.IcosahedronGeometry(.06+(i%4)*.035,0),
       new T.MeshBasicMaterial({color:i%3===0?0xffc9ed:0xd4b9ff,transparent:true,opacity:.5}));
     p.position.set((i%2?1:-1)*(4+(i*37%110)*.47),.4+(i*13%40)*.1,(i*29%150)-76);
@@ -162,8 +162,8 @@ export function upgradeTrain(ctx) {
     const rim=new T.Mesh(new T.TorusGeometry(r-.105,.045,8,32),gold);
     rim.rotation.y=Math.PI/2;spin.add(rim);
     cylinder(spin,.19,.19,.2,0,0,0,brightGold,0,0).rotation.z=Math.PI/2;
-    for(let k=0;k<10;k++){
-      const a=Math.PI*2*k/10;
+    for(let k=0;k<(MOBILE_PERFORMANCE?4:10);k++){
+      const a=Math.PI*2*k/(MOBILE_PERFORMANCE?4:10);
       rod(spin,[0,0,0],[0,Math.sin(a)*r*.84,Math.cos(a)*r*.84],.036,gold);
     }
     wheelParts.push(spin);
@@ -261,8 +261,10 @@ export function upgradeTrain(ctx) {
       sphere(coach,.12,0,.53,z,brightGold);
     }
     // small upper marker lights
-    const marker=new T.PointLight(0xffa4cb,4,6);
-    marker.position.set(0,3.4,0);coach.add(marker);
+    if(!MOBILE_PERFORMANCE || i%2===0){
+      const marker=new T.PointLight(0xffa4cb,4,6);
+      marker.position.set(0,3.4,0);coach.add(marker);
+    }
   }
 
   // Interior: patterned runner, ceiling cornices, brass lamps, wood paneling,
@@ -306,7 +308,7 @@ export function upgradeTrain(ctx) {
       for(const zOffset of [1.65,-1.75]){
         // Additional pleats and button details make the plain benches plush.
         bx(interior,.86,.14,1.75,s*1.35,.77,base+zOffset,velvet);
-        for(const dz of [-.62,-.22,.22,.62]){
+        for(const dz of (MOBILE_PERFORMANCE?[]:[-.62,-.22,.22,.62])){
           sphere(interior,.06,s*1.3,.82,base+zOffset+dz,roseGold,[1,.4,1]);
         }
       }
@@ -320,11 +322,13 @@ export function upgradeTrain(ctx) {
       bx(interior,4.25,.075,.10,0,3.59,base+zOff,gold);
       for(const side of [-1,1])bx(interior,.10,.32,.10,side*2.08,3.46,base+zOff,gold);
     }
-    const hanging=new T.PointLight(0xffd6ba,8,8);
-    hanging.position.set(0,3.35,base);interior.add(hanging);
+    if(!MOBILE_PERFORMANCE || i%2===0){
+      const hanging=new T.PointLight(0xffd6ba,8,8);
+      hanging.position.set(0,3.35,base);interior.add(hanging);
+    }
   }
   // Soft star motes in the interior: low count for mobile performance.
-  for(let i=0;i<34;i++){
+  for(let i=0;i<(MOBILE_PERFORMANCE ? 10 : 34);i++){
     const s=sphere(interior,.014+(i%3)*.008,(Math.sin(i*17)*.6),1.3+(i%7)*.28,-(i*1.09)%corridorLength,
       new T.MeshBasicMaterial({color:i%2?0xffc2f1:0xfff1c5}));
   }
@@ -332,6 +336,7 @@ export function upgradeTrain(ctx) {
   return {
     update(timeMs,mode){
       const t=timeMs*.001;
+      if(mode==='inside') return; // Hide and stop updating outside-only train effects indoors.
       for(const wheel of wheelParts)wheel.rotation.x=t*.12;
       // Clouds of smoke drift gently above the locomotive.
       smoke.forEach((p,i)=>{
