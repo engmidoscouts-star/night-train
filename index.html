@@ -32,7 +32,7 @@
   #controlsMobile button{border:none;border-radius:18px;background:rgba(74,36,112,.86);color:white;font-size:20px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
   #lookMobile{position:absolute;left:14px;bottom:80px;display:none;grid-template-columns:repeat(2,58px);gap:8px;pointer-events:auto}
   #lookMobile button{border:none;border-radius:18px;background:rgba(74,36,112,.86);color:white;font-size:22px}
-  #modeActions{position:absolute;top:130px;left:16px;display:flex;gap:10px;pointer-events:auto;flex-wrap:wrap}
+  #modeActions{position:absolute;top:130px;left:16px;display:flex;gap:10px;pointer-events:auto;flex-wrap:wrap}#enterBtn{font-size:17px;padding:17px 26px;box-shadow:0 10px 38px #eb87e968;animation:boardPulse 2.8s ease-in-out infinite}@keyframes boardPulse{50%{box-shadow:0 10px 50px #eb87e9aa;transform:translateY(-2px)}}
   .small{font-size:13px}
   @media (max-width: 820px){
     #controlsMobile,#lookMobile{display:grid}
@@ -417,7 +417,7 @@ let graphics = { update(){} };
 import('./graphics-v5.js').then(({upgradeTrain}) => {
   graphics = upgradeTrain({
     THREE, scene, renderer, locomotive, cars, interior, moon, smoke, glowSprites,
-    metal, trim, glowWindowMat, dark, wood, corridorLength, makeCanvasTexture
+    magentaFill, metal, trim, glowWindowMat, dark, wood, corridorLength, makeCanvasTexture
   });
 }).catch(error => console.error('Optional V5 graphics failed to load:', error));
 
@@ -499,7 +499,12 @@ function animate(timeMs){
     updateActiveFrame();
   }
 
-  graphics.update(timeMs,mode);
+  // Optional effects must never break the main controls or 3D render loop.
+  try { graphics.update(timeMs,mode); }
+  catch (error) {
+    console.error('V5 visual effects disabled after error:',error);
+    graphics = { update(){} };
+  }
   renderer.render(scene, camera);
 }
 animate(0);
