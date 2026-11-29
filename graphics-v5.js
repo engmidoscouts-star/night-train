@@ -4,7 +4,7 @@
  */
 export function upgradeTrain(ctx) {
   const {
-    THREE: T, scene, renderer, locomotive, cars, interior, moon,
+    THREE: T, scene, renderer, locomotive, cars, interior, exteriorWorld, moon,
     smoke, glowSprites, magentaFill, metal, trim, glowWindowMat, dark, wood,
     corridorLength, makeCanvasTexture
   } = ctx;
@@ -79,7 +79,7 @@ export function upgradeTrain(ctx) {
 
   // Night-sky ground and mountain silhouettes provide depth below the train.
   const ground=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshStandardMaterial({color:0x120b24,roughness:1}));
-  ground.rotation.x=-Math.PI/2;ground.position.y=-.84;scene.add(ground);
+  ground.rotation.x=-Math.PI/2;ground.position.y=-.84;exteriorWorld.add(ground);
   const hillMat=[0x201330,0x2b1740,0x3c204f].map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.9}));
   for(let n=0;n<28;n++){
     const side=n%2?-1:1;
@@ -88,16 +88,16 @@ export function upgradeTrain(ctx) {
     const mesh=new T.Mesh(new T.ConeGeometry(width,h,3),hillMat[n%3]);
     mesh.position.set(side*(23+(n*7%48)),h/2-.7,-75+n*5.2);
     mesh.rotation.y=n*.87;
-    scene.add(mesh);
+    exteriorWorld.add(mesh);
   }
   for(let i=0;i<125;i++){
     const p=new T.Mesh(new T.IcosahedronGeometry(.06+(i%4)*.035,0),
       new T.MeshBasicMaterial({color:i%3===0?0xffc9ed:0xd4b9ff,transparent:true,opacity:.5}));
     p.position.set((i%2?1:-1)*(4+(i*37%110)*.47),.4+(i*13%40)*.1,(i*29%150)-76);
-    scene.add(p);
+    exteriorWorld.add(p);
   }
   // Station-like platform with glowing antique lamps alongside the train.
-  const platform=new T.Group();scene.add(platform);
+  const platform=new T.Group();exteriorWorld.add(platform);
   bx(platform,3.9,.38,57,6.6,-.59,-5.6,new T.MeshStandardMaterial({color:0x2a1b3a,roughness:.85}));
   bx(platform,.1,.07,57,4.7,-.33,-5.6,gold);
   bx(platform,.1,.07,57,8.55,-.33,-5.6,gold);
